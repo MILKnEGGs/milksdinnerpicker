@@ -1,0 +1,579 @@
+/* Dinner Picker pieces on top of the shared base in style.css. */
+
+[data-kind='out'] {
+  --kc: var(--k-out);
+}
+[data-kind='home'] {
+  --kc: var(--k-home);
+}
+
+body {
+  /* A faint checkered tablecloth at the top of the page. */
+  background:
+    linear-gradient(to bottom, transparent, var(--bg) 220px),
+    repeating-conic-gradient(color-mix(in srgb, var(--accent) 5%, transparent) 0 25%, transparent 0 50%) 0 0 / 36px 36px,
+    var(--bg);
+  background-attachment: scroll;
+}
+
+.topbar {
+  background: color-mix(in srgb, var(--accent-deep) 94%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.tabbar {
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.center {
+  text-align: center;
+}
+
+.page {
+  padding-bottom: calc(160px + env(safe-area-inset-bottom));
+}
+
+.count {
+  font-size: 0.8em;
+  font-weight: 800;
+  opacity: 0.7;
+}
+
+.link-btn {
+  justify-self: start;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.section-head {
+  margin: 8px 2px 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Segments share the row evenly and only wrap when they truly don't fit. */
+.seg button {
+  flex: 1 1 auto;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+
+.btn.big {
+  min-height: 58px;
+  font-size: 1.15rem;
+  border-radius: 18px;
+}
+
+.chip.small-chip {
+  min-height: 34px;
+  padding: 3px 12px;
+  font-size: 0.88rem;
+}
+
+/* ---------- Kind badge ---------- */
+
+.kind-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--kc) 16%, var(--surface));
+  font-size: 1.3rem;
+}
+
+.kind-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kc) 16%, transparent);
+  color: var(--kc);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  justify-self: start;
+}
+
+.pick-card.hero .kind-tag {
+  justify-self: center;
+}
+
+/* ---------- Tags ---------- */
+
+.tag {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.tag.hit {
+  background: color-mix(in srgb, var(--want) 20%, transparent);
+  color: var(--want);
+}
+
+.chip.want {
+  background: var(--want);
+  border-color: var(--want);
+  color: #fff;
+}
+
+.chip.avoid {
+  background: color-mix(in srgb, var(--avoid) 12%, var(--surface));
+  border-color: var(--avoid);
+  color: var(--avoid);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+:root[data-theme='dark'] .chip.want {
+  color: #10200f;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 2px;
+}
+
+.legend b {
+  font-weight: 800;
+}
+
+/* ---------- Place rows ---------- */
+
+.rows {
+  display: grid;
+  gap: 8px;
+}
+
+.place-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: inherit;
+  text-decoration: none;
+}
+
+.place-row:active {
+  background: var(--surface-2);
+}
+
+.place-row.never {
+  opacity: 0.6;
+}
+
+.place-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.place-name {
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.place-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.place-meta:empty {
+  display: none;
+}
+
+.fresh {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.mini-stars {
+  color: var(--star);
+  letter-spacing: -1px;
+}
+
+/* ---------- Stars ---------- */
+
+.stars {
+  display: flex;
+  gap: 2px;
+}
+
+.stars button {
+  padding: 4px;
+  border: 0;
+  background: none;
+  font-size: 1.9rem;
+  line-height: 1;
+  color: var(--border);
+  cursor: pointer;
+}
+
+.stars button.on {
+  color: var(--star);
+}
+
+/* ---------- Toggles ---------- */
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toggle input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--accent);
+}
+
+.toggle > span {
+  display: grid;
+}
+
+.toggle.danger-toggle input {
+  accent-color: var(--red);
+}
+
+/* ---------- Picker ---------- */
+
+.lean {
+  display: grid;
+  gap: 6px;
+}
+
+.lean input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
+  height: 32px;
+}
+
+.lean-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.lean-now {
+  text-align: center;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.pick-cta {
+  position: sticky;
+  bottom: calc(66px + env(safe-area-inset-bottom));
+  z-index: 10;
+  display: grid;
+  gap: 4px;
+  margin: 0 -14px;
+  padding: 18px 14px 10px;
+  background: linear-gradient(to top, var(--bg) 78%, transparent);
+}
+
+.pick-cta .btn {
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.pick-card {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  text-align: left;
+  color: inherit;
+  animation: pop 0.25s ease-out;
+}
+
+.pick-card.choose {
+  cursor: pointer;
+}
+
+.pick-card.choose:active {
+  border-color: var(--accent);
+  transform: scale(0.99);
+}
+
+.pick-card.hero {
+  padding: 22px 18px;
+  border-color: var(--kc);
+  text-align: center;
+  justify-items: center;
+}
+
+.pick-card .pick-name {
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.pick-card.hero .pick-name {
+  font-size: 1.8rem;
+}
+
+.card-wrap {
+  position: relative;
+  display: grid;
+}
+
+/* Redraw: swap just this one option for another. Sits over the card's top-right corner. */
+.redraw {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: inherit;
+  font-weight: 800;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.redraw:active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.card-wrap .pick-name {
+  padding-right: 4px;
+}
+
+.duel {
+  display: grid;
+  gap: 10px;
+}
+
+.vs {
+  justify-self: center;
+  font-weight: 800;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+}
+
+/* ---------- Place page ---------- */
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.days button {
+  min-height: 40px;
+  padding: 0;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.days button.on {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+  text-decoration: line-through;
+}
+
+.visit-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.visit-row:first-child {
+  border-top: 0;
+}
+
+.visit-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.remove-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.remove-btn:active {
+  background: var(--surface-2);
+}
+
+.never-banner {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--red) 14%, var(--surface));
+  color: var(--red);
+  font-weight: 800;
+}
+
+/* ---------- Share / paste ---------- */
+
+.share-preview {
+  margin: 0;
+  max-height: 180px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  font: 0.85rem/1.4 var(--font);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.result.faded {
+  opacity: 0.55;
+}
+
+.result input[type='checkbox'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+.badge-new,
+.badge-upd {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.badge-new {
+  background: color-mix(in srgb, var(--want) 18%, transparent);
+  color: var(--want);
+}
+
+.badge-upd {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ---------- Settings ---------- */
+
+.tag-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.tag-name {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 2px;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.stat {
+  display: grid;
+  justify-items: center;
+  padding: 10px 4px;
+  border-radius: 14px;
+  background: var(--bg);
+}
+
+.stat b {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.stat span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-align: center;
+}
