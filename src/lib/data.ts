@@ -1,6 +1,6 @@
 // Data helpers: defaults, dates, places, merging shared libraries, share codes and backups.
 
-import type { Data, Effort, Kind, Mode, Place, PickPrefs, Settings, Visit } from './types';
+import type { Data, Effort, Kind, List, Mode, Place, PickPrefs, Settings, Visit } from './types';
 
 export const KINDS: Record<Kind, { label: string; plural: string; emoji: string }> = {
   out: { label: 'Restaurant', plural: 'Restaurants', emoji: '🍽️' },
@@ -39,10 +39,20 @@ export function uid(len = 10): string {
 }
 
 export const defaultPrefs = (): PickPrefs => ({ kind: 'any', lean: 2, tags: {}, price: 0, mode: 'any', effort: 'any', style: 'three' });
-const defaultSettings = (): Settings => ({ name: '', theme: 'light', recentDays: 3 });
+const defaultSettings = (): Settings => ({ name: '', theme: 'light' });
+
+/** Emoji to choose from for a list. */
+export const LIST_EMOJI = ['🍽️', '🏠', '❤️', '👨‍👩‍👧', '💼', '🥪', '🍕', '🌮', '🍜', '🍔', '☕', '🎉', '✈️', '🌙'];
+
+export const DEFAULT_LIST_NAME = 'My list';
+
+export function newList(name = DEFAULT_LIST_NAME, emoji = '🍽️'): List {
+  return { id: uid(), name: name.trim() || DEFAULT_LIST_NAME, emoji, places: [], tags: STARTER_TAGS.map((name) => ({ name })), prefs: defaultPrefs(), recentDays: 3 };
+}
 
 export function newData(): Data {
-  return { v: 1, places: [], tags: STARTER_TAGS.map((name) => ({ name })), prefs: defaultPrefs(), settings: defaultSettings() };
+  const list = newList();
+  return { v: 2, lists: [list], current: list.id, settings: defaultSettings() };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -124,7 +134,7 @@ export function mapsUrl(p: Pick<Place, 'name' | 'address'>): string {
   return 'https://maps.apple.com/?' + q.toString();
 }
 
-export function addTag(d: Data, raw: string): string | undefined {
+export function addTag(d: List, raw: string): string | undefined {
   const name = normTag(raw);
   if (!name) return undefined;
   if (!d.tags.some((t) => t.name === name)) d.tags.push({ name });
@@ -173,9 +183,10 @@ function normPlace(x: unknown): Place | undefined {
   };
 }
 
-export function normalize(raw: unknown): Data {
-  const d = newData();
-  if (!isObj(raw)) return d;
+/** One list from saved data. A v1 save is the whole app as one list, so this reads that too. */
+function normList(raw: Record<string, unknown>, fallbackRecent = 3): List {
+  const d = newList(str(raw.name) ?? DEFAULT_LIST_NAME, str(raw.emoji) ?? '🍽️');
+  if (str(raw.id)) d.id = String(raw.id);
   if (Array.isArray(raw.places)) d.places = raw.places.map(normPlace).filter((p): p is Place => !!p);
   if (Array.isArray(raw.tags)) {
     const names = raw.tags.map((t) => (isObj(t) ? normTag(String(t.name ?? '')) : '')).filter(Boolean);
@@ -196,14 +207,32 @@ export function normalize(raw: unknown): Data {
       style: p.style === 'one' || p.style === 'duel' ? p.style : 'three',
     };
   }
-  if (isObj(raw.settings)) {
-    const s = raw.settings;
-    d.settings = {
-      name: typeof s.name === 'string' ? s.name : '',
-      theme: s.theme === 'dark' || s.theme === 'auto' ? s.theme : 'light',
-      recentDays: num(s.recentDays, 0, 30) ?? 3,
-    };
+  d.recentDays = num(raw.recentDays, 0, 30) ?? fallbackRecent;
+  return d;
+}
+
+export function normalize(raw: unknown): Data {
+  const d = newData();
+  if (!isObj(raw)) return d;
+  const s = isObj(raw.settings) ? raw.settings : {};
+  d.settings = {
+    name: typeof s.name === 'string' ? s.name : '',
+    theme: s.theme === 'dark' || s.theme === 'auto' ? s.theme : 'light',
+  };
+  if (Array.isArray(raw.lists)) {
+    const lists = raw.lists.filter(isObj).map((l) => normList(l));
+    // Ids must be unique, or switching lists would get confused.
+    const ids = new Set<string>();
+    for (const l of lists) {
+      if (ids.has(l.id)) l.id = uid();
+      ids.add(l.id);
+    }
+    if (lists.length) d.lists = lists;
+  } else {
+    // v1: everything was one list; its "skip recent" setting lived in settings.
+    d.lists = [normList(raw, num(s.recentDays, 0, 30) ?? 3)];
   }
+  d.current = d.lists.some((l) => l.id === raw.current) ? String(raw.current) : d.lists[0].id;
   return d;
 }
 
@@ -219,8 +248,8 @@ export function parseBackup(text: string): Data {
   } catch {
     throw new Error("That file isn't a Dinner Picker backup (it isn't JSON).");
   }
-  const r = raw as { app?: string; places?: unknown };
-  if (r?.app !== 'milksdinnerpicker' || !Array.isArray(r.places)) throw new Error("That file isn't a Dinner Picker backup.");
+  const r = raw as { app?: string; places?: unknown; lists?: unknown };
+  if (r?.app !== 'milksdinnerpicker' || !(Array.isArray(r.places) || Array.isArray(r.lists))) throw new Error("That file isn't a Dinner Picker backup.");
   return normalize(raw);
 }
 
@@ -253,6 +282,8 @@ export interface SharePlace {
 export interface Share {
   v: 1;
   from?: string;
+  /** The sender's list name, so you know which list it came from. */
+  list?: string;
   places: SharePlace[];
 }
 
@@ -299,7 +330,7 @@ function placeFromShare(sp: SharePlace): Place {
 }
 
 /** The place you already have that matches a shared one (same kind and name). */
-export const findSame = (d: Data, sp: { k: Kind; n: string }): Place | undefined =>
+export const findSame = (d: List, sp: { k: Kind; n: string }): Place | undefined =>
   d.places.find((p) => p.kind === sp.k && normName(p.name) === normName(sp.n));
 
 /** Brings a shared copy's details into a place you have. Returns true if anything changed. */
@@ -337,14 +368,14 @@ export function mergeInto(p: Place, sp: SharePlace): boolean {
 }
 
 /** What pasting a shared place would do: add it, update yours, or nothing. */
-export function previewMerge(d: Data, sp: SharePlace): 'new' | 'update' | 'same' {
+export function previewMerge(d: List, sp: SharePlace): 'new' | 'update' | 'same' {
   const p = findSame(d, sp);
   if (!p) return 'new';
   return mergeInto(JSON.parse(JSON.stringify(p)), sp) ? 'update' : 'same';
 }
 
 /** Applies the chosen shared places. Returns how many were added and updated. */
-export function applyShare(d: Data, places: SharePlace[]): { added: number; updated: number } {
+export function applyShare(d: List, places: SharePlace[]): { added: number; updated: number } {
   let added = 0;
   let updated = 0;
   for (const sp of places) {
@@ -390,6 +421,8 @@ export async function decodeShare(text: string): Promise<Share | undefined> {
     if (m[1] === 'z') bytes = (await pipe(bytes, new DecompressionStream('deflate-raw'))) as Uint8Array<ArrayBuffer>;
     const s = JSON.parse(new TextDecoder().decode(bytes)) as Share;
     if (!Array.isArray(s.places)) return undefined;
+    if (typeof s.from !== 'string') s.from = undefined;
+    if (typeof s.list !== 'string' || !s.list.trim()) s.list = undefined;
     s.places = s.places.filter((p) => p && typeof p.n === 'string' && p.n.trim() && (p.k === 'out' || p.k === 'home'));
     return s;
   } catch {
@@ -406,6 +439,7 @@ export async function shareText(s: Share): Promise<string> {
     const more = ps.length > 12 ? `, +${ps.length - 12} more` : '';
     return `${emoji} ${label} (${ps.length}): ${names.join(', ')}${more}\n`;
   };
-  const head = s.from ? `${s.from} shared their dinner list:` : 'Our dinner list:';
+  const name = s.list ? `“${s.list}”` : 'dinner list';
+  const head = s.from ? `${s.from} shared their ${name}:` : s.list ? `Our ${name} list:` : 'Our dinner list:';
   return `${head}\n${part('Restaurants', '🍽️', out)}${part('Home cooking', '🏠', home)}\nGot Milk's Dinner Picker? Copy this whole message and tap “Paste a shared list”.\n${await encodeShare(s)}`;
 }

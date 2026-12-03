@@ -19,7 +19,8 @@
 
   const share = $derived<Share>({
     v: 1,
-    from: app.d.settings.name.trim() || undefined,
+    from: app.root.settings.name.trim() || undefined,
+    list: app.d.name,
     places: chosen.map((p) => {
       const sp = sharePlace(p);
       // Without visits, still say you've been there.
@@ -54,7 +55,7 @@
 
 <Sheet {onclose} label="Share your list" full>
   <div class="stack">
-    <h2>💌 Share your list</h2>
+    <h2>💌 Share {app.d.emoji} {app.d.name}</h2>
     <p class="muted small" style="margin:0">
       The other phone adds the places it doesn't have and fills in or updates details on the ones it does. Nothing gets deleted there.
     </p>
@@ -87,7 +88,7 @@
     {/if}
     <label class="field">
       <span>Your name on it</span>
-      <input class="input" bind:value={app.d.settings.name} oninput={save} placeholder="Optional" />
+      <input class="input" bind:value={app.root.settings.name} oninput={save} placeholder="Optional" />
     </label>
     <pre class="share-preview">{message}</pre>
     <div class="row">

@@ -1,7 +1,7 @@
 <script lang="ts">
   import TopBar from '../components/TopBar.svelte';
   import { daysSince, KINDS, niceDate } from '../lib/data';
-  import { app } from '../lib/store.svelte';
+  import { app, ui } from '../lib/store.svelte';
   import type { Place, Visit } from '../lib/types';
 
   // Every logged dinner, newest first, grouped by month.
@@ -33,7 +33,7 @@
   });
 </script>
 
-<TopBar title="What we've had" />
+<TopBar title="What we've had" sub="{app.d.emoji} {app.d.name}" ontitle={() => (ui.lists = true)} />
 
 <main class="page stack">
   {#if !all.length}

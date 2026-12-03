@@ -20,7 +20,7 @@
     {#if ontitle}
       <button class="title-btn" onclick={ontitle}>
         <h1>{title}</h1>
-        {#if sub}<span class="sub">{sub}</span>{/if}
+        {#if sub}<span class="sub list-switch">{sub}</span>{/if}
       </button>
     {:else}
       <div class="title-btn">

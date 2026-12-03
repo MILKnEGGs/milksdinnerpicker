@@ -6,7 +6,7 @@
   import { addTag, backupJson, move, newData, normTag, parseBackup } from '../lib/data';
   import { fileStamp, shareFile } from '../lib/files';
   import { sortable } from '../lib/sortable';
-  import { app, isStandalone, replaceData, save, toast } from '../lib/store.svelte';
+  import { app, isStandalone, replaceData, save, toast, ui } from '../lib/store.svelte';
   import type { ThemeMode } from '../lib/types';
 
   let { offlineReady }: { offlineReady: boolean } = $props();
@@ -19,7 +19,7 @@
   const uses = (t: string) => app.d.places.filter((p) => p.tags.includes(t)).length;
 
   function setTheme(t: ThemeMode) {
-    app.d.settings.theme = t;
+    app.root.settings.theme = t;
     save();
   }
 
@@ -58,7 +58,7 @@
   }
 
   async function exportBackup() {
-    const file = new File([backupJson($state.snapshot(app.d))], `dinnerpicker-backup-${fileStamp()}.json`, { type: 'application/json' });
+    const file = new File([backupJson($state.snapshot(app.root))], `dinnerpicker-backup-${fileStamp()}.json`, { type: 'application/json' });
     await shareFile(file, "Milk's Dinner Picker backup");
   }
 
@@ -68,7 +68,8 @@
     if (!file) return;
     try {
       const d = parseBackup(await file.text());
-      const msg = `Replace EVERYTHING on this phone with this backup?\n\n${d.places.length} places, ${d.tags.length} tags.\n\nWhat's here now will be gone. (To just add places, use “Paste a shared list” instead.)`;
+      const places = d.lists.reduce((n, l) => n + l.places.length, 0);
+      const msg = `Replace EVERYTHING on this phone with this backup?\n\n${d.lists.length} list${d.lists.length === 1 ? '' : 's'}, ${places} places.\n\nWhat's here now will be gone. (To just add places, use “Paste a shared list” instead.)`;
       if (!confirm(msg)) return;
       await replaceData(d);
       toast('Backup restored ✓');
@@ -78,10 +79,10 @@
   }
 
   async function eraseAll() {
-    const typed = prompt("Erase EVERYTHING on this device: all places, tags and history? This can't be undone.\n\nType ERASE to confirm.");
+    const typed = prompt("Erase EVERYTHING on this device: every list, with all places, tags and history? This can't be undone.\n\nType ERASE to confirm.");
     if (typed?.trim().toUpperCase() !== 'ERASE') return;
     const fresh = newData();
-    fresh.settings = { ...$state.snapshot(app.d.settings) };
+    fresh.settings = { ...$state.snapshot(app.root.settings) };
     await replaceData(fresh);
     toast('Everything erased. Fresh start! 🍽️');
   }
@@ -90,6 +91,19 @@
 <TopBar title="Settings" />
 
 <main class="page stack" style="gap:16px">
+  <section class="card stack">
+    <h3>📋 Lists</h3>
+    <button class="list-pick" style="padding:0" onclick={() => (ui.lists = true)}>
+      <span class="list-emoji">{app.d.emoji}</span>
+      <span class="place-text">
+        <span class="place-name">{app.d.name}</span>
+        <span class="muted small">Using now · {app.root.lists.length} list{app.root.lists.length === 1 ? '' : 's'} in all</span>
+      </span>
+      <span class="link-btn">Change</span>
+    </button>
+    <p class="muted small" style="margin:0">Switch, rename or add lists. Tags, picker and sharing below are for <strong>{app.d.name}</strong>.</p>
+  </section>
+
   <section class="card stack">
     <h3>🏷️ Tags</h3>
     <p class="muted small" style="margin:0">Tap a tag to rename it. Drag to reorder; the picker shows them in this order.</p>
@@ -109,10 +123,10 @@
   </section>
 
   <section class="card stack">
-    <h3>🎲 Picker</h3>
+    <h3>🎲 Picker for {app.d.name}</h3>
     <label class="field">
       <span>Skip what we had in the last…</span>
-      <select class="input" bind:value={app.d.settings.recentDays} onchange={save}>
+      <select class="input" bind:value={app.d.recentDays} onchange={save}>
         <option value={0}>Don't skip anything</option>
         {#each [1, 2, 3, 5, 7, 10, 14] as n (n)}<option value={n}>{n} day{n === 1 ? '' : 's'}</option>{/each}
       </select>
@@ -126,14 +140,14 @@
   <section class="card stack">
     <h3>💌 Share with each other</h3>
     <p class="muted small" style="margin:0">
-      Send your list to the other phone. It adds places it doesn't have and fills in or updates details on the ones it does. Nothing gets deleted.
+      Send <strong>{app.d.name}</strong> to another phone. It adds places it doesn't have and fills in or updates details on the ones it does. Nothing gets deleted.
     </p>
     <label class="field">
       <span>Your name on shares</span>
-      <input class="input" bind:value={app.d.settings.name} oninput={save} placeholder="Optional" />
+      <input class="input" bind:value={app.root.settings.name} oninput={save} placeholder="Optional" />
     </label>
     <div class="row">
-      <button class="btn primary" disabled={!app.d.places.length} onclick={() => (sharing = true)}><Icon name="share" /> Share our list</button>
+      <button class="btn primary" disabled={!app.d.places.length} onclick={() => (sharing = true)}><Icon name="share" /> Share {app.d.name}</button>
       <button class="btn" onclick={() => (pasting = true)}><Icon name="paste" /> Paste a shared list</button>
     </div>
   </section>
@@ -141,9 +155,9 @@
   <section class="card stack">
     <h3>🎨 Look</h3>
     <div class="seg">
-      <button class:on={app.d.settings.theme === 'light'} onclick={() => setTheme('light')}>☀️ Tablecloth</button>
-      <button class:on={app.d.settings.theme === 'dark'} onclick={() => setTheme('dark')}>🕯️ Candlelight</button>
-      <button class:on={app.d.settings.theme === 'auto'} onclick={() => setTheme('auto')}>Match device</button>
+      <button class:on={app.root.settings.theme === 'light'} onclick={() => setTheme('light')}>☀️ Tablecloth</button>
+      <button class:on={app.root.settings.theme === 'dark'} onclick={() => setTheme('dark')}>🕯️ Candlelight</button>
+      <button class:on={app.root.settings.theme === 'auto'} onclick={() => setTheme('auto')}>Match device</button>
     </div>
   </section>
 
@@ -151,7 +165,7 @@
     <h3>💾 Full backup (replaces everything)</h3>
     <p class="muted small" style="margin:0">
       Everything is saved only on this device. Export a backup to keep a copy or move to a new phone. <strong>Importing a backup replaces everything</strong>
-      on that phone: places, tags, history and picker choices. To just add places, use <em>Paste a shared list</em> above.
+      on that phone: every list, with places, tags, history and picker choices. To just add places, use <em>Paste a shared list</em> above.
     </p>
     <div class="row">
       <button class="btn primary" onclick={exportBackup}>⬆️ Export backup</button>

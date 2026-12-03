@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { addVisit, applyShare, decodeShare, encodeShare, mapsUrl, mergeInto, newData, newPlace, normalize, parseBackup, backupJson, previewMerge, sharePlace } from './data';
+import { addVisit, applyShare, decodeShare, encodeShare, mapsUrl, mergeInto, newData, newList, newPlace, normalize, parseBackup, backupJson, previewMerge, sharePlace } from './data';
 import { draw, fits, pool, tooRecent } from './pick';
-import type { Data, Place } from './types';
+import type { List, Place } from './types';
 
 const NOW = new Date(2026, 11, 2, 18); // Wed 2 Dec 2026, 6pm
 
@@ -9,14 +9,14 @@ function place(kind: 'out' | 'home', name: string, extra: Partial<Place> = {}): 
   return { ...newPlace(kind, name), ...extra };
 }
 
-function data(places: Place[]): Data {
-  const d = newData();
+function data(places: Place[]): List {
+  const d = newList();
   d.places = places;
   return d;
 }
 
 describe('picker filters', () => {
-  const prefs = newData().prefs;
+  const prefs = newList().prefs;
 
   it('drops never-again places and places closed today', () => {
     expect(fits(place('out', 'Bad', { neverAgain: true }), prefs, NOW)).toBe(false);
@@ -44,10 +44,10 @@ describe('picker filters', () => {
     const recent = place('out', 'Yesterday');
     addVisit(recent, '2026-12-01');
     expect(tooRecent(recent, 3, NOW)).toBe(true);
-    expect(pool(data([recent]), newData().prefs, NOW).relaxed).toBe(true);
+    expect(pool(data([recent]), newList().prefs, NOW).relaxed).toBe(true);
     const old = place('out', 'Last month');
     addVisit(old, '2026-11-01');
-    const r = pool(data([recent, old]), newData().prefs, NOW);
+    const r = pool(data([recent, old]), newList().prefs, NOW);
     expect(r.relaxed).toBe(false);
     expect(r.list.map((c) => c.place.name)).toEqual(['Last month']);
   });
@@ -88,9 +88,10 @@ describe('sharing', () => {
   it('round-trips a share code', async () => {
     const p = place('out', "Mario's", { tags: ['pizza'], price: 2, address: '1 Main St' });
     addVisit(p, '2026-11-20', 'get the garlic knots');
-    const code = await encodeShare({ v: 1, from: 'Sam', places: [sharePlace(p)] });
+    const code = await encodeShare({ v: 1, from: 'Sam', list: 'Home', places: [sharePlace(p)] });
     const back = await decodeShare('hello\n' + code + '\n');
     expect(back?.from).toBe('Sam');
+    expect(back?.list).toBe('Home');
     expect(back?.places[0].n).toBe("Mario's");
     expect(back?.places[0].v).toEqual([['2026-11-20', 'get the garlic knots']]);
   });
@@ -137,19 +138,62 @@ describe('sharing', () => {
 });
 
 describe('backup and loading', () => {
-  it('round-trips a backup', () => {
-    const d = data([place('home', 'Chili', { effort: 'normal' })]);
+  it('round-trips a backup with every list', () => {
+    const d = newData();
+    d.lists[0].places = [place('home', 'Chili', { effort: 'normal' })];
+    const work = newList('Work lunch', '💼');
+    work.recentDays = 14;
+    d.lists.push(work);
+    d.current = work.id;
     const back = parseBackup(backupJson(d));
-    expect(back.places[0].name).toBe('Chili');
+    expect(back.lists.map((l) => l.name)).toEqual([d.lists[0].name, 'Work lunch']);
+    expect(back.lists[0].places[0].name).toBe('Chili');
+    expect(back.lists[1]).toMatchObject({ emoji: '💼', recentDays: 14 });
+    expect(back.current).toBe(work.id);
     expect(() => parseBackup('{"app":"other","places":[]}')).toThrow();
   });
 
   it('fills in missing fields and lists used tags', () => {
-    const d = normalize({ places: [{ name: 'Z', tags: ['New Tag '] }], tags: [] });
-    expect(d.places[0].kind).toBe('out');
-    expect(d.places[0].visits).toEqual([]);
-    expect(d.tags.map((t) => t.name)).toEqual(['new tag']);
+    const d = normalize({ v: 2, lists: [{ name: 'Home', places: [{ name: 'Z', tags: ['New Tag '] }], tags: [] }] });
+    const l = d.lists[0];
+    expect(l.places[0].kind).toBe('out');
+    expect(l.places[0].visits).toEqual([]);
+    expect(l.tags.map((t) => t.name)).toEqual(['new tag']);
+    expect(d.current).toBe(l.id);
   });
+
+  it('a save from before lists becomes one list', () => {
+    const d = normalize({
+      v: 1,
+      places: [{ name: 'Tacos', kind: 'home' }],
+      tags: [{ name: 'mexican' }],
+      prefs: { lean: 4 },
+      settings: { name: 'Sam', theme: 'dark', recentDays: 7 },
+    });
+    expect(d.lists).toHaveLength(1);
+    expect(d.lists[0]).toMatchObject({ recentDays: 7, prefs: { lean: 4 } });
+    expect(d.lists[0].places[0].name).toBe('Tacos');
+    expect(d.settings).toEqual({ name: 'Sam', theme: 'dark' });
+    // A v1 backup file still imports.
+    expect(parseBackup(JSON.stringify({ app: 'milksdinnerpicker', v: 1, places: [{ name: 'A' }] })).lists[0].places).toHaveLength(1);
+  });
+
+  it('repeated list ids are fixed and a missing current list falls back to the first', () => {
+    const d = normalize({ lists: [{ id: 'a', name: 'One' }, { id: 'a', name: 'Two' }], current: 'zzz' });
+    expect(new Set(d.lists.map((l) => l.id)).size).toBe(2);
+    expect(d.current).toBe('a');
+  });
+});
+
+it('each list skips its own recent places', () => {
+  const p = place('out', 'Deli');
+  addVisit(p, '2026-11-25');
+  const home = data([p]);
+  home.recentDays = 3;
+  const work = data([p, place('out', 'Other')]);
+  work.recentDays = 14;
+  expect(pool(home, home.prefs, NOW).list).toHaveLength(1);
+  expect(pool(work, work.prefs, NOW).list.map((c) => c.place.name)).toEqual(['Other']);
 });
 
 it('maps link searches the address', () => {

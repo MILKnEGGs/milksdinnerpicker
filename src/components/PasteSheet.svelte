@@ -10,6 +10,9 @@
   let status = $state<('new' | 'update' | 'same')[]>([]);
   let checked = $state<boolean[]>([]);
   let tried = $state(false);
+  /** Which of your lists the places go into. */
+  let target = $state(app.d.id);
+  const into = $derived(app.root.lists.find((l) => l.id === target) ?? app.d);
 
   async function fromClipboard() {
     try {
@@ -24,9 +27,17 @@
     share = await decodeShare(text);
     tried = !!text.trim();
     if (share) {
-      status = share.places.map((sp) => previewMerge(app.d, sp));
+      // A list with the same name as theirs is probably where it goes.
+      const same = share.list && app.root.lists.find((l) => l.name.trim().toLowerCase() === share!.list!.trim().toLowerCase());
+      if (same) target = same.id;
+      status = share.places.map((sp) => previewMerge(into, sp));
       checked = status.map((s) => s !== 'same');
     }
+  }
+
+  function retarget() {
+    if (share) status = share.places.map((sp) => previewMerge(into, sp));
+    checked = status.map((s) => s !== 'same');
   }
 
   const counts = $derived({
@@ -38,13 +49,13 @@
   function apply() {
     if (!share) return;
     const r = applyShare(
-      app.d,
+      into,
       share.places.filter((_, i) => checked[i] && status[i] !== 'same'),
     );
     save();
     onclose();
     const bits = [r.added && `added ${r.added}`, r.updated && `updated ${r.updated}`].filter(Boolean).join(', ');
-    toast(bits ? `${bits[0].toUpperCase()}${bits.slice(1)} ✓` : 'Nothing new. You’re all caught up 👍');
+    toast(bits ? `${bits[0].toUpperCase()}${bits.slice(1)} in ${into.name} ✓` : 'Nothing new. You’re all caught up 👍');
   }
 
   // Newest first in the list: new places, then updates, then ones that are the same.
@@ -68,7 +79,16 @@
       <p style="margin:0">
         {share.places.length} place{share.places.length === 1 ? '' : 's'}
         {#if share.from}from <strong>{share.from}</strong>{/if}
+        {#if share.list}(their “{share.list}” list){/if}
       </p>
+      {#if app.root.lists.length > 1}
+        <label class="field">
+          <span>Add to</span>
+          <select class="input" bind:value={target} onchange={retarget}>
+            {#each app.root.lists as l (l.id)}<option value={l.id}>{l.emoji} {l.name}</option>{/each}
+          </select>
+        </label>
+      {/if}
       <div>
         {#each order as i (i)}
           {@const sp = share.places[i]}

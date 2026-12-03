@@ -4,9 +4,9 @@
   import Stars from '../components/Stars.svelte';
   import TagChips from '../components/TagChips.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import { deletePlace } from '../lib/actions';
+  import { copyToList, deletePlace } from '../lib/actions';
   import { ago, cooldownLeft, DAYS, EFFORTS, isNew, KINDS, lastVisit, mapsUrl, MODES, niceDate } from '../lib/data';
-  import { placeById, save, toast } from '../lib/store.svelte';
+  import { app, placeById, save, toast } from '../lib/store.svelte';
   import type { Effort, Mode } from '../lib/types';
 
   let { id }: { id: string } = $props();
@@ -201,6 +201,20 @@
         <p class="muted small" style="margin:0">No visits yet. Log one when you go, or add a past one.</p>
       {/if}
     </section>
+
+    {#if app.root.lists.length > 1}
+      <section class="card stack">
+        <h3>Other lists</h3>
+        <p class="muted small" style="margin:0">Copy it to another list, with its details and visits. If that list already has it, the details get merged.</p>
+        {#each app.root.lists.filter((l) => l.id !== app.d.id) as l (l.id)}
+          <div class="row" style="flex-wrap:nowrap">
+            <span class="place-name" style="flex:1">{l.emoji} {l.name}</span>
+            <button class="btn small" onclick={() => copyToList(p, l)}><Icon name="copy" size={16} /> Copy</button>
+            <button class="btn small ghost" onclick={() => confirm(`Move “${p.name}” to ${l.name}? It leaves ${app.d.name}.`) && copyToList(p, l, true)}>Move</button>
+          </div>
+        {/each}
+      </section>
+    {/if}
   </main>
 
   {#if logging}<LogSheet place={p} onclose={() => (logging = false)} />{/if}

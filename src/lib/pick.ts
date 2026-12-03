@@ -1,7 +1,7 @@
 // The dinner picker: which places fit tonight, and how likely each one is.
 
 import { closedToday, cooldownLeft, daysSince, isNew, lastVisit } from './data';
-import type { Data, Place, PickPrefs } from './types';
+import type { List, Place, PickPrefs } from './types';
 
 export const LEANS = ['Somewhere new', 'Mostly new', 'Mix it up', 'Mostly favorites', 'A familiar favorite'];
 
@@ -60,9 +60,9 @@ export function familiarScore(p: Place, now = new Date()): number {
  * two groups (Mix it up = half and half); inside each group, more want-tag matches count for more,
  * and familiar places go by familiarScore.
  */
-export function pool(d: Data, prefs: PickPrefs, now = new Date()): Pool {
+export function pool(d: List, prefs: PickPrefs, now = new Date()): Pool {
   const fit = d.places.filter((p) => fits(p, prefs, now));
-  let list = fit.filter((p) => !tooRecent(p, d.settings.recentDays, now));
+  let list = fit.filter((p) => !tooRecent(p, d.recentDays, now));
   const relaxed = !list.length && fit.length > 0;
   if (relaxed) list = fit;
 

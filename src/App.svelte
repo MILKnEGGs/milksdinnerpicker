@@ -2,7 +2,8 @@
   import { registerSW } from 'virtual:pwa-register';
   import Icon from './components/Icon.svelte';
   import { requestPersistence } from './lib/db';
-  import { app, dismissToast, isStandalone, router, toast, toasts } from './lib/store.svelte';
+  import ListSheet from './components/ListSheet.svelte';
+  import { app, dismissToast, isStandalone, router, toast, toasts, ui } from './lib/store.svelte';
   import { setThemeMode } from './lib/theme';
   import History from './views/History.svelte';
   import Install from './views/Install.svelte';
@@ -28,7 +29,7 @@
   });
   requestPersistence();
 
-  $effect(() => setThemeMode(app.d.settings.theme));
+  $effect(() => setThemeMode(app.root.settings.theme));
 
   const r = $derived(router.route);
   const TABS = [
@@ -53,6 +54,8 @@
 {:else}
   <Pick />
 {/if}
+
+{#if ui.lists}<ListSheet onclose={() => (ui.lists = false)} />{/if}
 
 {#if updateReady}
   <div class="update" role="status">

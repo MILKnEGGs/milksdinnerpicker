@@ -577,3 +577,74 @@ body {
   color: var(--muted);
   text-align: center;
 }
+
+/* ---------- Lists ---------- */
+
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.list-pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.list-row.current .place-name {
+  color: var(--accent);
+}
+
+.list-emoji {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 1.35rem;
+}
+
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.emoji-grid button {
+  aspect-ratio: 1;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 1.35rem;
+  cursor: pointer;
+}
+
+.emoji-grid button.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* The list name under a page title: tap it to switch lists. */
+.list-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.list-switch::after {
+  content: '▾';
+  font-size: 0.8em;
+}

@@ -2,13 +2,26 @@
 
 import { newData, normalize } from './data';
 import { loadData, saveData } from './db';
-import type { Data, Kind, Place } from './types';
+import type { Data, Kind, List, Place } from './types';
 
-export const app = $state<{ d: Data; loaded: boolean }>({ d: newData(), loaded: false });
+class AppState {
+  /** Everything saved: every list plus app-wide settings. */
+  root = $state<Data>(newData());
+  loaded = $state(false);
+  /** The list you're using now. Most screens only ever look at this. */
+  get d(): List {
+    return this.root.lists.find((l) => l.id === this.root.current) ?? this.root.lists[0];
+  }
+}
+
+export const app = new AppState();
+
+/** Sheets any screen can open. */
+export const ui = $state({ lists: false });
 
 export async function load(): Promise<void> {
   const stored = await loadData();
-  if (stored) app.d = normalize(stored);
+  if (stored) app.root = normalize(stored);
   app.loaded = true;
 }
 
@@ -17,14 +30,23 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 /** Saves soon; debounced so typing in a field doesn't write on every keystroke. */
 export function save(): void {
   clearTimeout(timer);
-  timer = setTimeout(() => saveData(app.d).catch((err) => alert('Could not save: ' + err)), 150);
+  timer = setTimeout(() => saveData(app.root).catch((err) => alert('Could not save: ' + err)), 150);
 }
 
 /** Replaces everything (backup import, erase). */
 export async function replaceData(d: Data): Promise<void> {
   clearTimeout(timer);
-  app.d = d;
+  app.root = d;
   await saveData(d);
+}
+
+/** Switches to another list. Library filters start fresh, since tags differ between lists. */
+export function switchList(id: string): void {
+  if (!app.root.lists.some((l) => l.id === id)) return;
+  app.root.current = id;
+  libView.tag = '';
+  libView.q = '';
+  save();
 }
 
 // Write any pending change before the app is closed or sent to the background.
@@ -32,7 +54,7 @@ addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && timer) {
     clearTimeout(timer);
     timer = undefined;
-    saveData(app.d).catch(() => {});
+    saveData(app.root).catch(() => {});
   }
 });
 

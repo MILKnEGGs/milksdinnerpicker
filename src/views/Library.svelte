@@ -6,7 +6,7 @@
   import ShareSheet from '../components/ShareSheet.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { isNew, KINDS, lastVisit } from '../lib/data';
-  import { app, libView, type LibShow, type LibSort } from '../lib/store.svelte';
+  import { app, libView, ui, type LibShow, type LibSort } from '../lib/store.svelte';
 
   let adding = $state(false);
   let sharing = $state(false);
@@ -43,7 +43,7 @@
   });
 </script>
 
-<TopBar title="Our places" sub="{app.d.places.length} place{app.d.places.length === 1 ? '' : 's'}">
+<TopBar title="Places" sub="{app.d.emoji} {app.d.name} · {app.d.places.length} place{app.d.places.length === 1 ? '' : 's'}" ontitle={() => (ui.lists = true)}>
   <button class="icon-btn" aria-label="Paste a shared list" onclick={() => (pasting = true)}><Icon name="paste" /></button>
   {#if app.d.places.length}
     <button class="icon-btn" aria-label="Share your list" onclick={() => (sharing = true)}><Icon name="share" /></button>

@@ -69,17 +69,31 @@ export interface PickPrefs {
   style: 'three' | 'one' | 'duel';
 }
 
+/** App-wide settings (every list shares these). */
 export interface Settings {
   name: string;
   theme: ThemeMode;
+}
+
+/**
+ * One list of places with its own tags, history and picker choices ("Home", "Work lunch"…).
+ * Lists are separate: what you had at lunch doesn't count as "recently" at home.
+ */
+export interface List {
+  id: string;
+  name: string;
+  emoji: string;
+  places: Place[];
+  tags: Tag[];
+  prefs: PickPrefs;
   /** Skip places you've had in the last N days (soft: ignored if nothing else is left). 0 = off. */
   recentDays: number;
 }
 
 export interface Data {
-  v: 1;
-  places: Place[];
-  tags: Tag[];
-  prefs: PickPrefs;
+  v: 2;
+  lists: List[];
+  /** The list you're using now. */
+  current: string;
   settings: Settings;
 }

@@ -5,10 +5,15 @@
   import TopBar from '../components/TopBar.svelte';
   import { EFFORTS, KINDS, MODES } from '../lib/data';
   import { LEANS, pool, type Candidate } from '../lib/pick';
-  import { app, save } from '../lib/store.svelte';
+  import { app, save, ui } from '../lib/store.svelte';
   import type { PickPrefs } from '../lib/types';
 
-  const prefs = $derived(app.d.prefs);
+  // A list with only restaurants (or only home meals) skips the Out/Home question.
+  const kinds = $derived(new Set(app.d.places.filter((p) => !p.neverAgain).map((p) => p.kind)));
+  const oneKind = $derived(kinds.size < 2);
+  const prefs = $derived<PickPrefs>(oneKind ? { ...app.d.prefs, kind: 'any' } : app.d.prefs);
+  /** What the options apply to: the chosen kind, or the only kind this list has. */
+  const showKind = $derived(oneKind ? (kinds.size === 1 ? [...kinds][0] : 'any') : prefs.kind);
   let picking = $state<Candidate[]>();
   let adding = $state(false);
   let more = $state(false);
@@ -48,7 +53,7 @@
   }
 </script>
 
-<TopBar title="What's for dinner?" />
+<TopBar title="What's for dinner?" sub="{app.d.emoji} {app.d.name}" ontitle={() => (ui.lists = true)} />
 
 <main class="page stack" style="gap:14px">
   {#if !app.d.places.length}
@@ -60,12 +65,14 @@
     </div>
   {:else}
     <section class="card stack">
+      {#if !oneKind}
       <div class="seg" role="group" aria-label="Out or home">
         <button class:on={prefs.kind === 'any'} onclick={() => set('kind', 'any')}>Either</button>
         {#each ['out', 'home'] as const as k (k)}
           <button class:on={prefs.kind === k} onclick={() => set('kind', k)}>{KINDS[k].emoji} {k === 'out' ? 'Out' : 'Home'}</button>
         {/each}
       </div>
+      {/if}
 
       <div class="lean">
         <div class="lean-now">{['🆕', '🆕', '🎲', '❤️', '❤️'][prefs.lean]} {LEANS[prefs.lean]}</div>
@@ -103,9 +110,9 @@
 
       <button class="link-btn" onclick={() => (more = !more)}>{more ? 'Fewer options' : 'More options'}{extraFilters ? ` (${extraFilters} on)` : ''}</button>
       {#if more}
-        {#if prefs.kind !== 'home'}
+        {#if showKind !== 'home'}
           <div class="stack" style="gap:6px">
-            <strong class="small">Price, at most {prefs.kind === 'any' ? '(restaurants)' : ''}</strong>
+            <strong class="small">Price, at most {showKind === 'any' ? '(restaurants)' : ''}</strong>
             <div class="seg">
               {#each [0, 1, 2, 3, 4] as n (n)}
                 <button class:on={prefs.price === n} onclick={() => set('price', n)}>{n ? '$'.repeat(n) : 'Any'}</button>
@@ -113,7 +120,7 @@
             </div>
           </div>
           <div class="stack" style="gap:6px">
-            <strong class="small">How {prefs.kind === 'any' ? '(restaurants)' : ''}</strong>
+            <strong class="small">How {showKind === 'any' ? '(restaurants)' : ''}</strong>
             <div class="seg">
               <button class:on={prefs.mode === 'any'} onclick={() => set('mode', 'any')}>Any</button>
               {#each Object.entries(MODES) as [m, label] (m)}
@@ -122,9 +129,9 @@
             </div>
           </div>
         {/if}
-        {#if prefs.kind !== 'out'}
+        {#if showKind !== 'out'}
           <div class="stack" style="gap:6px">
-            <strong class="small">Time to cook {prefs.kind === 'any' ? '(home)' : ''}</strong>
+            <strong class="small">Time to cook {showKind === 'any' ? '(home)' : ''}</strong>
             <div class="seg">
               <button class:on={prefs.effort === 'any'} onclick={() => set('effort', 'any')}>Any</button>
               <button class:on={prefs.effort === 'quick'} onclick={() => set('effort', 'quick')}>{EFFORTS.quick} only</button>
